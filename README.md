@@ -37,8 +37,14 @@ Eight topics, so guessing gives 12.5 %. Attackers were retrained on every defenc
 0 (guessing) to 1 (always right); the table shows the upper confidence limit of the strongest attacker.
 
 Hushstream puts 13.5 KB per answer on the wire instead of 3.5 KB (3.9 times), delays words by 30 ms on
-average and keeps the connection busy for 2 seconds after the answer. On real TLS connections with
-228 held-out answers, the neural attacker reached 39.7 % without and 16.2 % with Hushstream.
+average and keeps the connection busy for 2 seconds after the answer.
+
+Two further checks agree with the table:
+
+- **Fresh answers:** on 410 answers recorded after everything was finished, the best attacker reached 43.6 % on plain TLS
+  and 15.0 % with Hushstream.
+- **Real connections:** over real TLS with 228 held-out answers, the neural attacker reached 42.8 % and 18.0 %.
+
 [All results](docs/EXPERIMENTS.md).
 
 ## How it works
@@ -104,8 +110,8 @@ Set `HUSHSTREAM_KEY_PASSPHRASE` before `keygen` to encrypt the signing keys.
 ## Reproduce the results
 
 ```
-hushstream experiment main naive control features length_step
-hushstream capture hush         # the same answers over real TLS
+hushstream experiment main naive control features length_step fresh
+hushstream capture open hush    # the same answers over real TLS, about 6 minutes
 hushstream report               # tables and figures in results/
 pytest
 ```
@@ -118,7 +124,7 @@ comparison takes about 30 minutes on a laptop CPU, and an interrupted run contin
 
 - It hides the topic, not the fact that you are chatting, when, or with which server.
 - The rough length of an answer remains visible.
-- The audit is a measurement with four attackers and 1,139 answers of one small model. It is not a proof:
+- The audit is a measurement with four attackers and 1,549 answers of one small model. It is not a proof:
   a stronger attacker with more data could do better.
 - The fixed rate costs time and bandwidth. See the results.
 - One question per connection. Repeated questions could be combined by an observer.

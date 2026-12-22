@@ -77,12 +77,17 @@ connection stays busy after the last word.
 
 ### Sizes or times?
 
-LightGBM with one kind of information removed:
+With one kind of information removed:
 
-| Traffic | Sizes only | Times only |
-|---|---|---|
-| Plain TLS | 35.9 % | 21.5 % |
-| Uniform frames | 18.3 % | 20.2 % |
+| Traffic | Attacker | Sizes only | Times only | Both |
+|---|---|---|---|---|
+| Plain TLS | `lightgbm` | 35.9 % | 21.5 % | 35.4 % |
+| Plain TLS | `cnn` | 39.1 % | 21.4 % | 39.1 % |
+| Uniform frames | `lightgbm` | 18.3 % | 20.2 % | 20.2 % |
+| Uniform frames | `cnn` | 14.0 % | 15.3 % | 14.8 % |
+
+On plain TLS most of the signal is in the sizes. With uniform frames the times are what remains, which is why
+Hush also fixes the rate.
 
 ### Rounding the length
 
@@ -101,12 +106,38 @@ attacker could reach on this data from the record count alone.
 
 With shuffled topic labels every attacker should fall to 12.5 %: `length` 11.4 %, `ngram` 12.5 %, `lightgbm` 12.0 %, `cnn` 12.0 %.
 
+### Fresh answers
+
+The 410 questions that were left over were answered after everything above was finished. Models were trained on
+the 1,139 published answers and tested on these. Nothing was tuned on them. Mean of three seeds:
+
+| Traffic | `length` | `ngram` | `lightgbm` | `cnn` |
+|---|---|---|---|---|
+| Plain TLS | 21.7 % | 43.6 % | 32.9 % | 38.1 % |
+| Batches of 8 tokens | 25.5 % | 25.3 % | 31.0 % | 29.1 % |
+| Random padding, 0 to 32 bytes | 20.2 % | 18.6 % | 24.1 % | 22.8 % |
+| 32-byte buckets | 15.8 % | 12.5 % | 18.0 % | 20.0 % |
+| Uniform frames | 15.2 % | 12.5 % | 17.0 % | 15.6 % |
+| **Hush: uniform frames at a fixed rate** | 14.1 % | 12.5 % | 15.0 % | 14.0 % |
+
+The ranking and the size of the effect hold: the best attack reaches 43.6 % on plain TLS and 15.0 % (95 % interval 12.4 to
+17.6) on Hush. With only 410 answers the intervals are wider, about 4 points to each side on plain TLS. The language model
+ran more slowly this time (12.4 instead of 9.3 seconds per answer), so attackers that use timing faced slightly different
+conditions. The signed audit still uses the main comparison, which has more data.
+
 ### Real TLS
 
-All 228 held-out answers were sent over real TLS 1.3 connections on one machine and recorded by the tap.
-The `cnn` was trained on simulated traffic of the training split only.
+All 228 held-out answers were sent over real TLS 1.3 connections on one machine and recorded by the tap. The `cnn` was
+trained on simulated traffic of the training split only.
 
-| Traffic | Same record sizes as simulated | Accuracy, simulated | Accuracy, real TLS |
-|---|---|---|---|
-| Plain TLS | 100.0 % | 45.7 % (40.0 to 51.9) | 39.7 % (34.6 to 45.4) |
-| **Hush: uniform frames at a fixed rate** | 95.2 % | 18.0 % (15.4 to 20.5) | 16.2 % (13.2 to 19.1) |
+| Traffic | Laptop | Same record sizes as simulated | Accuracy, simulated | Accuracy, real TLS |
+|---|---|---|---|---|
+| Plain TLS | busy | 100.0 % | 45.7 % (40.0 to 51.9) | 39.7 % (34.6 to 45.4) |
+| Plain TLS | idle | 100.0 % | 45.7 % (40.0 to 51.9) | 42.8 % (37.3 to 49.0) |
+| **Hush: uniform frames at a fixed rate** | busy | 95.2 % | 18.0 % (15.4 to 20.5) | 16.2 % (13.2 to 19.1) |
+| **Hush: uniform frames at a fixed rate** | idle | 100.0 % | 18.0 % (15.4 to 20.5) | 18.0 % (15.4 to 20.5) |
+
+The first recording was made while the laptop was also training models. The server then missed some 60 ms ticks, and 11
+answers that were close to a rounding step ended one step of 64 frames away from the simulation. On an idle laptop every
+recording matched. A server without spare capacity can therefore change the frame count, although not the frame size.
+Both files are kept: `results/live.json` (busy) and `results/live-idle.json` (idle).

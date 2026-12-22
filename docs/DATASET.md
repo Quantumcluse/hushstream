@@ -26,6 +26,10 @@ arrival time of every token. It contains no personal data and no traffic of othe
 4. Questions were asked in random order. Generation was stopped after 1,139 of them to save time and
    before any result was seen, so the file is a random subset.
 
+5. The remaining 410 questions were answered later, after all experiments were finished. They are in
+   `data/fresh.jsonl.gz` and are used only as a final test set. The laptop was slower then: an answer took 12.4 seconds
+   on average instead of 9.3, with the same mean length of 108 tokens.
+
 ## Record format
 
 One JSON object per line: `id`, `topic`, `split`, `prompt`, the token texts, the arrival time of each
