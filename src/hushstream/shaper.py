@@ -60,6 +60,8 @@ PROFILES = {
     )
 }
 
+DEFAULT_PROFILE = "hush"
+
 
 class Shaper:
     """Turns answer chunks into frames for one response."""

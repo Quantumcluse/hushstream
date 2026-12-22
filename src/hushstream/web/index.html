@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hushstream: what encryption still gives away</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Hushstream</h1>
+  <p>The same question is sent over two encrypted connections. An eavesdropper sees only the size and time of each encrypted record.</p>
+</header>
+<form id="ask">
+  <label for="example">Held-out question</label>
+  <select id="example"></select>
+  <label for="prompt">Question</label>
+  <input id="prompt" maxlength="2000" autocomplete="off" required>
+  <button id="send">Send</button>
+</form>
+<p id="status" role="status"></p>
+<main>
+  <section id="plain" aria-labelledby="plain-title">
+    <h2 id="plain-title">TLS 1.3 only</h2>
+  </section>
+  <section id="hush" aria-labelledby="hush-title">
+    <h2 id="hush-title">TLS 1.3 with Hushstream</h2>
+  </section>
+</main>
+<template id="side">
+  <h3>What the user sees</h3>
+  <p class="answer" aria-live="off"></p>
+  <h3>What the eavesdropper sees</h3>
+  <canvas width="1000" height="180" role="img" aria-label="Encrypted record sizes over time"></canvas>
+  <p class="wire"></p>
+  <h3>What the eavesdropper guesses</h3>
+  <ul class="guess"></ul>
+  <p class="verdict"></p>
+</template>
+<script src="app.js"></script>
+</body>
+</html>

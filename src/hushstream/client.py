@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -71,6 +72,8 @@ class HushClient:
         response = await self._http.get("/v1/policy")
         response.raise_for_status()
         body = policy.verify("policy", response.json(), self.operator_key)
+        if time.time() >= body["expires"]:
+            raise policy.PolicyError("the server's policy has expired")
         self.profile = Profile(**body["profile"])
 
     async def chat(self, prompt: str) -> AsyncIterator[str]:

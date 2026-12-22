@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f4f6f5, #10181a);
+  --panel: light-dark(#ffffff, #182326);
+  --ink: light-dark(#142024, #e4ecea);
+  --quiet: light-dark(#52646a, #9db0b1);
+  --line: light-dark(#d3dcda, #2d3c40);
+  --signal: light-dark(#b3471d, #f0905f);
+  --calm: light-dark(#0f6e6a, #5cc4ba);
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 78rem; padding: 1.5rem; background: var(--ground); color: var(--ink);
+  font: 1rem/1.5 "Segoe UI", system-ui, sans-serif; }
+h1 { margin: 0; font-size: 1.75rem; }
+h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
+h3 { margin: 1rem 0 .35rem; font-size: .9rem; font-weight: 600; color: var(--quiet); }
+header p { margin: .25rem 0 1.25rem; color: var(--quiet); max-width: 65ch; }
+form { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem .75rem; align-items: center; }
+select { grid-column: 2 / 4; min-width: 0; }
+input, select, button { font: inherit; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink); }
+button { background: var(--calm); color: var(--ground); border-color: transparent; font-weight: 600;
+  padding-inline: 1.4rem; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--calm); outline-offset: 2px; }
+#status { min-height: 1.5rem; margin: .5rem 0; color: var(--quiet); }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+section { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; }
+#plain { --accent: var(--signal); }
+#hush { --accent: var(--calm); }
+h2 { color: var(--accent); }
+.answer { margin: 0; height: 9rem; overflow-y: auto; }
+canvas { display: block; width: 100%; height: 7rem; border-bottom: 1px solid var(--line); }
+.wire { margin: .35rem 0 0; font-size: .85rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.guess { list-style: none; margin: 0; padding: 0; }
+.guess li { display: grid; grid-template-columns: 7rem 1fr 3.5rem; gap: .6rem; align-items: center;
+  font-size: .9rem; font-variant-numeric: tabular-nums; }
+.guess li.truth span:first-child { font-weight: 700; }
+.guess .track { height: .7rem; background: var(--line); border-radius: 2px; overflow: hidden; }
+.guess .bar { display: block; height: 100%; width: 0; background: var(--accent); }
+.guess span:last-child { text-align: right; }
+.verdict { min-height: 1.5rem; margin: .75rem 0 0; font-weight: 600; }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+  form { grid-template-columns: 1fr; }
+  select { grid-column: auto; }
+}
