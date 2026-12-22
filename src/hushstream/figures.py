@@ -78,7 +78,8 @@ def leakage_chart(main, path: Path) -> None:
         low, high = 100 * mean(runs, "accuracy_low"), 100 * mean(runs, "accuracy_high")
         axis.barh(i, value, height=0.5, color=BLUE)
         axis.plot([low, high], [i, i], color=INK, linewidth=1.2)
-        axis.text(high + 1, i, f"{value:.1f}%", va="center")
+        box = {"facecolor": SURFACE, "edgecolor": "none", "pad": 1.5}
+        axis.text(high + 1, i, f"{value:.1f}%", va="center", bbox=box, zorder=4)
     chance = 100 / len(CLASSES)
     limit = 100 * (DEFAULT_BUDGET * (1 - 1 / len(CLASSES)) + 1 / len(CLASSES))
     for x, text, side in ((chance, "guessing", "right"), (limit, "budget", "left")):
@@ -99,10 +100,10 @@ def wire_chart(answer: Answer, path: Path) -> None:
     figure, axes = _axes(7.2, 2.5, 2, sharey=True)
     for axis, name in zip(axes, ("open", "hush"), strict=True):
         view = simulated_view(answer, PROFILES[name])
-        axis.vlines(view.times, 0, view.sizes, color=BLUE, linewidth=1)
+        axis.vlines(view.times, 0, view.sizes, color=BLUE, linewidth=0.7)
         axis.set_title(TITLES[name])
         axis.set_xlabel("Seconds since the request")
-        axis.set_ylim(0)
+        axis.set_ylim(0, 1.08 * simulated_view(answer, PROFILES["hush"]).sizes.max())
         axis.grid(axis="y", color=GRID, linewidth=0.8)
     axes[0].set_ylabel("TLS record (bytes)")
     axes[0].tick_params(axis="y", labelcolor=QUIET)

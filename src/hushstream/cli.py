@@ -306,10 +306,17 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import httpx
+
     args = parser().parse_args(argv)
     try:
         args.run(args)
-    except (RuntimeError, ValueError, OSError) as exc:
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        reason = {401: "the token is not valid", 429: "too many requests"}.get(code, "refused")
+        print(f"error: {reason} (HTTP {code})", file=sys.stderr)
+        return 1
+    except (RuntimeError, ValueError, OSError, httpx.TransportError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     return 0

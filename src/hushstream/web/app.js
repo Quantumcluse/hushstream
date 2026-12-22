@@ -49,17 +49,20 @@ function draw(side) {
   if (!records.length) return;
   const end = Math.max(8, records[records.length - 1].t);
   const top = Math.max(60, ...records.map((r) => r.size));
-  context.fillStyle = getComputedStyle(side.root).getPropertyValue("--accent");
+  context.fillStyle = getComputedStyle($("h2", side.root)).color;
   for (const r of records) {
     const h = (r.size / top) * (height - 8);
     context.fillRect((r.t / end) * (width - 3), height - h, 2.5, h);
   }
   const distinct = new Set(records.map((r) => r.size)).size;
   $(".wire", side.root).textContent =
-    `${records.length} records, ${distinct} different sizes, ${records[records.length - 1].t.toFixed(1)} s`;
+    `${records.length} records, ${distinct === 1 ? "all the same size" : `${distinct} different sizes`}, ${records[records.length - 1].t.toFixed(1)} s`;
 }
 
 function showGuess(side, event) {
+  // The last record only ends the HTTP body and is the same for every answer.
+  side.records.pop();
+  draw(side);
   let best = null;
   for (const [topic, score] of Object.entries(event.scores)) {
     side.rows[topic].bar.style.width = `${score * 100}%`;
@@ -92,6 +95,7 @@ async function ask(prompt) {
       const event = JSON.parse(line);
       const side = sides[event.side];
       if (event.type === "text") $(".answer", side.root).append(event.text);
+      else if (event.type === "request") side.records = [];
       else if (event.type === "record") { side.records.push(event); draw(side); }
       else if (event.type === "guess") showGuess(side, event);
       else if (event.type === "error") $(".verdict", side.root).textContent = `Failed: ${event.text}`;

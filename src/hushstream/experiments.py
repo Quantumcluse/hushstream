@@ -124,9 +124,8 @@ def cells(group: str, seeds: Sequence[int] = (0, 1, 2)) -> list[dict]:
         return [cell(PROFILES["open"], a, s, shuffle=True) for a in MAIN_ATTACKERS for s in seeds]
     if group == "features":
         return [
-            cell(PROFILES[p], a, s, keep=k)
-            for p in ("open", "uniform") for k in ("sizes", "times")
-            for a in ("lightgbm", "cnn") for s in seeds
+            cell(PROFILES[p], "lightgbm", s, keep=k)
+            for p in ("open", "uniform") for k in ("sizes", "times") for s in seeds
         ]  # fmt: skip
     if group == "length_step":
         return [

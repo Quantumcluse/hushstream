@@ -28,7 +28,7 @@ from .experiments import CLASSES
 from .observe import captured_view
 from .server import create_app, make_server, running
 from .shaper import PROFILES, Profile
-from .tap import Observation, Record, Tap
+from .tap import APPLICATION_DATA, Observation, Record, Tap
 
 WEB = Path(__file__).parent / "web"
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:"
@@ -49,6 +49,9 @@ class Side:
     def on_record(self, connection: int, record: Record) -> None:
         observation = self._live.setdefault(connection, Observation())
         observation.records.append(record)
+        if self.events is not None and not record.from_server and record.kind == APPLICATION_DATA:
+            # A new request: what came before, such as the policy download, is not the answer.
+            self.events.put_nowait({"side": self.name, "type": "request"})
         if self.events is None or not record.from_server:
             return
         response = observation.response()
