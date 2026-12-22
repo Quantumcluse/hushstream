@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-audit = ["lightgbm>=4.5", "matplotlib>=3.9", "pandas>=2.2", "pyarrow>=17", "safetensors>=0.4", "scikit-learn>=1.5", "torch>=2.4"]
+audit = ["lightgbm>=4.7", "matplotlib>=3.9", "pandas>=2.2", "pyarrow>=17", "safetensors>=0.4", "scikit-learn>=1.5", "torch>=2.4"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]

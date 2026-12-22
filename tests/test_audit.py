@@ -173,3 +173,14 @@ def test_audit_reports_the_worst_case_and_needs_every_attacker(tmp_path, answers
 def test_every_topic_is_mapped_once():
     subjects = [s for group in TOPICS.values() for s in group.split()]
     assert len(subjects) == len(set(subjects))
+
+
+def test_cnn_sees_the_length_of_answers_beyond_its_window():
+    pytest.importorskip("torch")
+    from hushstream.auditor import SequenceCNN
+
+    views = [View(np.full(n, 71), np.arange(n) * 0.06) for n in (400, 800) * 40]
+    y = np.array([0, 1] * 40)
+    model = SequenceCNN(epochs=60).fit(views, y)
+    assert model.length == SequenceCNN.longest
+    assert (model.scores(views).argmax(1) == y).mean() > 0.95

@@ -90,7 +90,7 @@ class Boosted:
         else:
             stop = lgb.early_stopping(30, verbose=False)
             self.model.fit(
-                self._features(views), y, eval_set=[(self._features(val[0]), val[1])],
+                self._features(views), y, eval_X=self._features(val[0]), eval_y=val[1],
                 callbacks=[stop],
             )  # fmt: skip
         return self
@@ -112,13 +112,13 @@ def _network(classes: int, width: int = 64, vocabulary: int = 512):
             self.drop = nn.Dropout(0.4)
             self.head = nn.Linear(width * 6 + 1, classes)
 
-        def forward(self, sizes, channels):
+        def forward(self, sizes, channels, total):
             mask = channels[:, 2:3]
             x = torch.cat([self.embed(sizes).transpose(1, 2), channels], 1)
             x = torch.cat([torch.relu(conv(x)) for conv in self.convs], 1) * mask
             count = mask.sum(2).clamp(min=1)
-            pooled = torch.cat([x.amax(2), x.sum(2) / count, count.log()], 1)
-            return self.head(self.drop(pooled))
+            pooled = torch.cat([x.amax(2), x.sum(2) / count], 1)
+            return self.head(torch.cat([self.drop(pooled), total], 1))
 
     return SizeCNN()
 
@@ -127,8 +127,9 @@ class SequenceCNN:
     """Neural attacker that learns its own patterns from the size and time sequence."""
 
     name = "cnn"
+    longest = 320
 
-    def __init__(self, seed: int = 0, length: int = 192, epochs: int = 40) -> None:
+    def __init__(self, seed: int = 0, length: int = 0, epochs: int = 40) -> None:
         self.seed, self.length, self.epochs = seed, length, epochs
 
     def _tensors(self, views):
@@ -140,18 +141,24 @@ class SequenceCNN:
             n = min(self.length, len(view.sizes))
             row[:n] = np.clip(view.sizes[:n], 1, 511)
         channels[:, :2] = (channels[:, :2] - self.mean) / self.std * channels[:, 2:]
-        return torch.from_numpy(sizes), torch.from_numpy(channels)
+        # The real record count, also for answers that are longer than the input window.
+        total = np.log([[len(v.sizes)] for v in views])
+        total = ((total - self.count[0]) / self.count[1]).astype(np.float32)
+        return torch.from_numpy(sizes), torch.from_numpy(channels), torch.from_numpy(total)
 
     def fit(self, views: Sequence[View], y: np.ndarray, val=None) -> SequenceCNN:
         import torch
         from torch.nn.functional import cross_entropy
 
         torch.manual_seed(self.seed)
+        self.length = self.length or min(self.longest, max(len(v.sizes) for v in views))
         raw = sequence_tensor(views, self.length)
         present = raw[:, 2] > 0
         self.mean = np.array([[raw[:, c][present].mean()] for c in (0, 1)], dtype=np.float32)
         self.std = np.array([[raw[:, c][present].std() + 1e-3] for c in (0, 1)], dtype=np.float32)
-        sizes, channels = self._tensors(views)
+        counts = np.log([len(v.sizes) for v in views])
+        self.count = [float(counts.mean()), float(counts.std() + 1e-3)]
+        inputs = self._tensors(views)
         target = torch.from_numpy(np.asarray(y, dtype=np.int64))
         self.classes = int(target.max()) + 1
         net = _network(self.classes)
@@ -161,7 +168,7 @@ class SequenceCNN:
             net.train()
             for batch in torch.randperm(len(target)).split(64):
                 optimiser.zero_grad()
-                loss = cross_entropy(net(sizes[batch], channels[batch]), target[batch])
+                loss = cross_entropy(net(*(x[batch] for x in inputs)), target[batch])
                 loss.backward()
                 optimiser.step()
             if val is None:
@@ -193,6 +200,7 @@ class SequenceCNN:
         meta = {
             "mean": self.mean.tolist(),
             "std": self.std.tolist(),
+            "count": self.count,
             "length": self.length,
             "classes": self.classes,
         }
@@ -209,6 +217,7 @@ class SequenceCNN:
         model = cls(length=meta["length"])
         model.mean = np.array(meta["mean"], dtype=np.float32)
         model.std = np.array(meta["std"], dtype=np.float32)
+        model.count = meta["count"]
         model.classes = meta["classes"]
         model.net = _network(model.classes)
         model.net.load_state_dict(weights)
