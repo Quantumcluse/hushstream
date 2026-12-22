@@ -184,3 +184,28 @@ def test_cnn_sees_the_length_of_answers_beyond_its_window():
     model = SequenceCNN(epochs=60).fit(views, y)
     assert model.length == SequenceCNN.longest
     assert (model.scores(views).argmax(1) == y).mean() > 0.95
+
+
+def test_fresh_answers_are_kept_apart_from_training(tmp_path):
+    pytest.importorskip("sklearn")
+    from dataclasses import asdict
+
+    from conftest import make_answer
+
+    from hushstream.experiments import fresh_path, run_cell
+
+    recorded = [
+        make_answer(f"{n}{t}", ["word" * (i + 1)] * (n + 2), topic=t)
+        for n in range(15)
+        for i, t in enumerate(TOPICS)
+    ]
+    path = tmp_path / "answers.jsonl.gz"
+    cell = {"profile": asdict(PROFILES["open"]), "attacker": "length", "seed": 0}
+    cell["fresh_sha256"] = "x"
+    save(path, recorded[:80])
+    save(fresh_path(path), recorded[80:])
+    result = run_cell(str(path), cell)["result"]
+    assert np.sum(result["confusion"]) == 40
+    save(fresh_path(path), recorded[79:])
+    with pytest.raises(ValueError, match="overlap"):
+        run_cell(str(path), cell)

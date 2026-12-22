@@ -15,6 +15,7 @@ from . import corpus
 PROMPTS = Path("data/prompts.jsonl")
 RAW_ANSWERS = Path("data/raw/answers.jsonl")
 ANSWERS = Path("data/answers.jsonl.gz")
+FRESH = Path("data/fresh.jsonl.gz")
 RUNS = Path("runs/cells")
 DETECTORS = Path("detectors")
 
@@ -40,12 +41,19 @@ def cmd_generate(args) -> None:
 
 def cmd_pack(args) -> None:
     """Publish what has been recorded. Prompts are answered in random order, so any prefix is a
-    fair sample of all topics."""
-    answers = corpus.load_answers(RAW_ANSWERS)
-    corpus.save(ANSWERS, sorted(answers, key=lambda a: a.id))
+    fair sample of all topics. A published corpus is never changed: later answers become a second
+    file, which serves as a test set that no model or decision has seen."""
+    answers, path = corpus.load_answers(RAW_ANSWERS), ANSWERS
+    if ANSWERS.exists():
+        known = {a.id for a in corpus.load_answers(ANSWERS)}
+        answers, path = [a for a in answers if a.id not in known], FRESH
+    if not answers:
+        print("nothing new to publish")
+        return
+    corpus.save(path, sorted(answers, key=lambda a: a.id))
     for topic, splits in corpus.summary(answers).items():
         print(f"{topic:12s} {splits}")
-    print(f"{len(answers)} answers -> {ANSWERS}")
+    print(f"{len(answers)} answers -> {path}")
 
 
 def cmd_keygen(args) -> None:
@@ -74,16 +82,23 @@ def cmd_experiment(args) -> None:
 
 
 def cmd_capture(args) -> None:
+    """Record held-out answers over real TLS and let the trained eavesdropper guess."""
     from . import capture
+    from .auditor import SequenceCNN
     from .dashboard import held_out
     from .shaper import PROFILES
 
-    test = held_out(corpus.load_answers(ANSWERS))[0][: args.limit]
-    profile = PROFILES[args.profile]
-    path = Path("runs/live") / f"{args.profile}.json"
-    seen = asyncio.run(capture.capture(test, profile, args.parallel))
-    capture.save(path, seen)
-    print(args.profile, capture.agreement(capture.load(path, test), test, profile))
+    test, y = held_out(corpus.load_answers(ANSWERS))
+    test, y = test[: args.limit], y[: args.limit]
+    report = json.loads(args.out.read_text("utf-8")) if args.out.exists() else {}
+    for name in args.profiles:
+        path = Path("runs/live") / f"{name}.json"
+        capture.save(path, asyncio.run(capture.capture(test, PROFILES[name], args.parallel)))
+        detector = SequenceCNN.load(DETECTORS / f"{name}.safetensors")
+        report[name] = capture.evaluate(capture.load(path, test), test, y, PROFILES[name], detector)
+        print(name, json.dumps(report[name]))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    _write_json(args.out, report)
 
 
 def cmd_detectors(args) -> None:
@@ -231,7 +246,7 @@ def _key(args, role: str):
 
 
 def _write_json(path: Path, value: dict) -> None:
-    path.write_text(json.dumps(value, indent=2), "utf-8")
+    path.write_text(json.dumps(value, indent=2) + "\n", "utf-8", newline="\n")
 
 
 def parser() -> argparse.ArgumentParser:
@@ -271,8 +286,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=4)
     p = add("report", cmd_report, "draw figures and tables from all experiments")
     p.add_argument("--workers", type=int, default=4)
-    p = add("capture", cmd_capture, "record held-out answers over real TLS")
-    p.add_argument("profile", choices=PROFILES)
+    p = add("capture", cmd_capture, "record and attack held-out answers over real TLS")
+    p.add_argument("profiles", nargs="+", choices=("open", DEFAULT_PROFILE))
+    p.add_argument("--out", type=Path, default=Path("results/live.json"))
     p.add_argument("--parallel", type=int, default=32)
     p.add_argument("--limit", type=int)
     p = add("detectors", cmd_detectors, "train the eavesdroppers used by the demo")

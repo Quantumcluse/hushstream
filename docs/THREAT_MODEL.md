@@ -58,6 +58,18 @@ Likelihood and impact are our own estimates, from 1 (low) to 5 (high).
 | Stolen token is used | 3 × 3 = 9 | 2 × 3 = 6 | Valid until expiry or revocation |
 | Replaced model file runs | 2 × 5 = 10 | 1 × 5 = 5 | Pinned hash changed in the source |
 
+## Dependencies
+
+`pip-audit` checked the versions in `requirements.lock.txt` on 22 December 2026 and reported two issues. Neither
+had a fixed version at that time.
+
+| Package | Issue | Why it does not apply here |
+|---|---|---|
+| LightGBM 4.7.0 | CVE-2026-92786: a crafted text model can write outside its memory | LightGBM models are trained in memory and never loaded from a file |
+| Pillow 13.0.0 | CVE-2026-137940: arithmetic on a crafted image can crash the process | Pillow is only used by Matplotlib to write our own charts |
+
+The chat service itself needs neither package. Both belong to the optional `audit` extra.
+
 ## Ethics
 
 All traffic in this project is our own: a local model, public questions and the loopback interface.

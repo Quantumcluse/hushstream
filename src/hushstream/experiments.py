@@ -20,7 +20,7 @@ from .observe import View, simulated_view
 from .shaper import PROFILES, Profile, simulate
 
 CLASSES = tuple(TOPICS)
-GROUPS = ("main", "naive", "control", "features", "length_step")
+GROUPS = ("main", "naive", "control", "features", "length_step", "fresh")
 MAIN_ATTACKERS = ("length", "ngram", "lightgbm", "cnn")
 
 
@@ -79,6 +79,8 @@ def run_cell(corpus_path: str, cell: dict) -> dict:
     profile, seed = Profile(**cell["profile"]), cell["seed"]
     y = labels(answers)
     fold = folds([a.topic for a in answers], [a.id for a in answers], seed=seed)
+    if "fresh_sha256" in cell:
+        return {"cell": cell, "result": _run_fresh(corpus_path, cell, answers, y, fold == 0)}
     views = _hide([simulated_view(a, profile, seed) for a in answers], cell.get("keep", "all"))
     trained_on = views
     if cell.get("naive"):  # the attacker does not know about the defence
@@ -89,10 +91,36 @@ def run_cell(corpus_path: str, cell: dict) -> dict:
         ATTACKERS[cell["attacker"]], trained_on, y, fold, seed,
         test_views=views if cell.get("naive") else None,
     )  # fmt: skip
+    result = _score(y, scores, views) | {"seconds": round(time.perf_counter() - started, 1)}
+    return {"cell": cell, "result": result}
+
+
+def _run_fresh(corpus_path: str, cell: dict, answers: list, y: np.ndarray, val: np.ndarray) -> dict:
+    """Train on the published corpus and test on answers recorded after all decisions were made."""
+    from .auditor import ATTACKERS
+
+    started = time.perf_counter()
+    fresh = load_answers(fresh_path(Path(corpus_path)))
+    if {a.id for a in fresh} & {a.id for a in answers}:
+        raise ValueError("the fresh answers overlap with the training corpus")
+    profile, seed = Profile(**cell["profile"]), cell["seed"]
+    views = [simulated_view(a, profile, seed) for a in answers]
+    train = [v for v, held in zip(views, val, strict=True) if not held]
+    stop = [v for v, held in zip(views, val, strict=True) if held]
+    model = ATTACKERS[cell["attacker"]](seed).fit(train, y[~val], (stop, y[val]))
+    unseen, truth = [simulated_view(a, profile, seed) for a in fresh], labels(fresh)
+    result = _score(truth, model.scores(unseen), unseen)
+    return result | {"seconds": round(time.perf_counter() - started, 1)}
+
+
+def fresh_path(corpus_path: Path) -> Path:
+    return corpus_path.with_name("fresh.jsonl.gz")
+
+
+def _score(y: np.ndarray, scores: np.ndarray, views: list[View]) -> dict:
     sensitive = np.isin(y, [CLASSES.index(t) for t in SENSITIVE])
     risk = scores[:, [CLASSES.index(t) for t in SENSITIVE]].sum(1)
-    result = leakage(y, scores)
-    result |= {
+    return leakage(y, scores) | {
         "sensitive_ap": average_precision(sensitive, risk),
         "sensitive_base": float(sensitive.mean()),
         "precision_1pct_recall10": precision_at_base_rate(sensitive, risk, 0.10, 0.01),
@@ -103,9 +131,7 @@ def run_cell(corpus_path: str, cell: dict) -> dict:
             y, scores.argmax(1), bins=[np.arange(len(CLASSES) + 1)] * 2
         )[0].astype(int).tolist(),
         "count_bound": count_bound(views, y),
-        "seconds": round(time.perf_counter() - started, 1),
     }  # fmt: skip
-    return {"cell": cell, "result": result}
 
 
 def cells(group: str, seeds: Sequence[int] = (0, 1, 2)) -> list[dict]:
@@ -113,7 +139,7 @@ def cells(group: str, seeds: Sequence[int] = (0, 1, 2)) -> list[dict]:
         return {"group": group, "profile": asdict(profile), "attacker": attacker,
                 "seed": seed, **extra}  # fmt: skip
 
-    if group == "main":
+    if group in ("main", "fresh"):
         return [cell(p, a, s) for p in PROFILES.values() for a in MAIN_ATTACKERS for s in seeds]
     if group == "naive":
         return [
@@ -124,8 +150,9 @@ def cells(group: str, seeds: Sequence[int] = (0, 1, 2)) -> list[dict]:
         return [cell(PROFILES["open"], a, s, shuffle=True) for a in MAIN_ATTACKERS for s in seeds]
     if group == "features":
         return [
-            cell(PROFILES[p], "lightgbm", s, keep=k)
-            for p in ("open", "uniform") for k in ("sizes", "times") for s in seeds
+            cell(PROFILES[p], a, s, keep=k)
+            for p in ("open", "uniform") for k in ("sizes", "times")
+            for a in ("lightgbm", "cnn") for s in seeds
         ]  # fmt: skip
     if group == "length_step":
         return [
@@ -144,7 +171,11 @@ def run(groups: Sequence[str], corpus_path: Path, out: Path, workers: int = 4) -
     """Run all missing cells and return every result of the requested groups."""
     corpus_sha = hashlib.sha256(corpus_path.read_bytes()).hexdigest()
     out.mkdir(parents=True, exist_ok=True)
-    wanted = {cell_id(c, corpus_sha): c for g in groups for c in cells(g)}
+    todo = [c for g in groups for c in cells(g)]
+    if "fresh" in groups:
+        fresh_sha = hashlib.sha256(fresh_path(corpus_path).read_bytes()).hexdigest()
+        todo = [c | {"fresh_sha256": fresh_sha} if c["group"] == "fresh" else c for c in todo]
+    wanted = {cell_id(c, corpus_sha): c for c in todo}
     missing = {i: c for i, c in wanted.items() if not (out / f"{i}.json").exists()}
     if missing:
         for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):

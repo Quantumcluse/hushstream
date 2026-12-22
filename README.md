@@ -73,6 +73,8 @@ python -m venv .venv
 pip install -e ".[audit,dev]"
 ```
 
+`requirements.lock.txt` lists the exact versions that produced the results.
+
 ## Try the demo
 
 The demo replays recorded answers, so no language model is needed.
@@ -128,10 +130,8 @@ Use the tap and the detectors only on traffic you are allowed to inspect.
 
 BS Artificial Intelligence, BSAI-F23-B, Air University, Islamabad.
 
-| | Registration | Role |
-|---|---|---|
-| **Syed M. Hadi Hassan** | 231189 | Project lead and principal contributor |
-| **Maryum Zahra** | 231175 | Collaborator |
+- **Syed M. Hadi Hassan**, project lead
+- **Maryum Zahra**, collaborator
 
 ## License
 

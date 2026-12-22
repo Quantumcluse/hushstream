@@ -15,6 +15,7 @@ from .auth import RateLimiter, TokenStore
 from .backend import ReplayBackend
 from .client import HushClient
 from .corpus import Answer
+from .metrics import leakage
 from .observe import View, captured_view, simulated_view
 from .server import create_app, make_server, running
 from .shaper import Profile
@@ -84,4 +85,25 @@ def agreement(live: Sequence[View], answers: Sequence[Answer], profile: Profile)
         "identical_sizes": same / len(live),
         "identical_count": count / len(live),
         "mean_time_error_ms": 1000 * float(np.mean(errors)) if errors else None,
+    }
+
+
+def evaluate(
+    live: Sequence[View], answers: Sequence[Answer], y: np.ndarray, profile: Profile, detector
+) -> dict:
+    """Compare the wire with the simulation, and the eavesdropper's success on both."""
+
+    def attack(views: Sequence[View]) -> dict:
+        found = leakage(y, detector.scores(views))
+        return {k: round(found[k], 4) for k in ("accuracy", "accuracy_low", "accuracy_high")}
+
+    simulated = [simulated_view(a, profile) for a in answers]
+    return agreement(live, answers, profile) | {
+        "live": attack(live),
+        "simulated": attack(simulated),
+        "frame_difference": [
+            len(v.sizes) - len(s.sizes)
+            for v, s in zip(live, simulated, strict=True)
+            if len(v.sizes) != len(s.sizes)
+        ],
     }

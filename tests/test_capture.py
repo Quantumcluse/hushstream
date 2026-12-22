@@ -2,6 +2,8 @@
 
 import asyncio
 
+import numpy as np
+
 from hushstream import capture
 from hushstream.shaper import PROFILES
 
@@ -24,3 +26,17 @@ def test_agreement_notices_a_different_profile(answers):
     result = capture.agreement(views, chosen, PROFILES["open"])
     assert result["identical_sizes"] == 0
     assert result["mean_time_error_ms"] is None
+
+
+def test_evaluation_reports_frame_differences(answers):
+    class Guess:
+        def scores(self, views):
+            return np.eye(2)[[0, 1]]
+
+    chosen, y = answers[:2], np.array([0, 1])
+    views = [capture.simulated_view(a, PROFILES["hush"]) for a in chosen]
+    shorter = capture.View(views[1].sizes[:-3], views[1].times[:-3])
+    result = capture.evaluate([views[0], shorter], chosen, y, PROFILES["hush"], Guess())
+    assert result["frame_difference"] == [-3]
+    assert result["identical_count"] == 0.5
+    assert result["live"]["accuracy"] == 1

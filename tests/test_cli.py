@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from hushstream import pki, policy
+from hushstream import cli, corpus, pki, policy
 from hushstream.cli import _authorise, main
 from hushstream.shaper import PROFILES
 
@@ -77,3 +77,20 @@ def test_token_is_printed_once_and_stored_as_a_hash(folder, capsys):
     token = capsys.readouterr().out.strip()
     assert len(token) > 40
     assert token not in (folder / "tokens.json").read_text("utf-8")
+
+
+def test_published_answers_are_never_changed(tmp_path, monkeypatch, answers):
+    raw, published, fresh = (
+        tmp_path / n for n in ("raw.jsonl", "answers.jsonl.gz", "fresh.jsonl.gz")
+    )
+    for name, path in (("RAW_ANSWERS", raw), ("ANSWERS", published), ("FRESH", fresh)):
+        monkeypatch.setattr(cli, name, path)
+    corpus.save(raw, answers[:2])
+    assert main(["pack"]) == 0
+    before = published.read_bytes()
+    assert main(["pack"]) == 0
+    assert not fresh.exists()
+    corpus.save(raw, answers)
+    assert main(["pack"]) == 0
+    assert published.read_bytes() == before
+    assert {a.id for a in corpus.load_answers(fresh)} == {a.id for a in answers[2:]}
