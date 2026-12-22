@@ -35,10 +35,17 @@ def cmd_generate(args) -> None:
     prompts = corpus.load_prompts(PROMPTS)[: args.limit]
     with llama_server(args.llama, args.model, args.slots) as url:
         asyncio.run(generate(url, prompts, RAW_ANSWERS, args.slots))
+    cmd_pack(args)
+
+
+def cmd_pack(args) -> None:
+    """Publish what has been recorded. Prompts are answered in random order, so any prefix is a
+    fair sample of all topics."""
     answers = corpus.load_answers(RAW_ANSWERS)
-    if len(answers) == len(corpus.load_prompts(PROMPTS)):
-        corpus.save(ANSWERS, sorted(answers, key=lambda a: a.id))
-        print(f"{len(answers)} answers -> {ANSWERS}")
+    corpus.save(ANSWERS, sorted(answers, key=lambda a: a.id))
+    for topic, splits in corpus.summary(answers).items():
+        print(f"{topic:12s} {splits}")
+    print(f"{len(answers)} answers -> {ANSWERS}")
 
 
 def cmd_keygen(args) -> None:
@@ -256,6 +263,7 @@ def parser() -> argparse.ArgumentParser:
     model_options(p)
     p.add_argument("--slots", type=int, default=4)
     p.add_argument("--limit", type=int)
+    add("pack", cmd_pack, "compress the answers recorded so far into the corpus file")
     p = add("experiment", cmd_experiment, "run cached experiment cells")
     p.add_argument("groups", nargs="+", choices=GROUPS)
     p.add_argument("--workers", type=int, default=4)

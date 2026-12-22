@@ -150,6 +150,8 @@ def run(groups: Sequence[str], corpus_path: Path, out: Path, workers: int = 4) -
     if missing:
         for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
             os.environ[name] = "1"  # inherited by the workers: one core per cell
+        # Quick attackers first, so that a problem shows early.
+        missing = dict(sorted(missing.items(), key=lambda x: x[1]["attacker"] == "cnn"))
         with ProcessPoolExecutor(workers) as pool:
             jobs = {pool.submit(run_cell, str(corpus_path), c): i for i, c in missing.items()}
             for n, job in enumerate(as_completed(jobs), 1):
