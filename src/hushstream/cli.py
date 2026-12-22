@@ -78,12 +78,12 @@ def cmd_capture(args) -> None:
     from .dashboard import held_out
     from .shaper import PROFILES
 
-    test, _ = held_out(corpus.load_answers(ANSWERS))
+    test = held_out(corpus.load_answers(ANSWERS))[0][: args.limit]
     profile = PROFILES[args.profile]
     path = Path("runs/live") / f"{args.profile}.json"
-    seen = asyncio.run(capture.capture(test[: args.limit], profile, args.parallel))
+    seen = asyncio.run(capture.capture(test, profile, args.parallel))
     capture.save(path, seen)
-    print(args.profile, capture.agreement(capture.load(path, test[: args.limit]), test, profile))
+    print(args.profile, capture.agreement(capture.load(path, test), test, profile))
 
 
 def cmd_detectors(args) -> None:
