@@ -114,6 +114,9 @@ def authorise(
             raise PolicyError(f"policy version {version} is older than {seen_version} (rollback)")
         if policy["audit_sha256"] != digest(audit):
             raise PolicyError("the policy refers to a different audit report")
+        limit = float(audit["max_budget"])
+        if not 0 <= budget <= limit:
+            raise PolicyError(f"budget {budget} exceeds the auditor's limit of {limit}")
         results = {r["fingerprint"]: r for r in audit["profiles"]}
         result = results.get(profile.fingerprint)
         if result is None:

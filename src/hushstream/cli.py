@@ -104,7 +104,7 @@ def cmd_audit(args) -> None:
     from .report import audit_body
 
     results = run(["main"], ANSWERS, RUNS, args.workers)
-    body = audit_body(results, corpus.load_answers(ANSWERS), DETECTORS)
+    body = audit_body(results, corpus.load_answers(ANSWERS), DETECTORS, args.max_budget)
     _write_json(args.state / "audit.json", policy.sign("audit", body, _key(args, "auditor")))
     for row in sorted(body["profiles"], key=lambda r: -r["leakage_upper"]):
         print(f"{row['name']:8s} leakage {row['leakage']:.3f} (upper {row['leakage_upper']:.3f})")
@@ -115,6 +115,8 @@ def cmd_approve(args) -> None:
     from . import pki, policy
     from .shaper import PROFILES
 
+    if not (args.state / "audit.json").exists():
+        raise policy.PolicyError("missing audit.json; run audit first")
     audit = json.loads((args.state / "audit.json").read_text("utf-8"))
     path, store = args.state / "policy.json", policy.VersionStore(args.state / "policy.version")
     last = json.loads(path.read_text("utf-8"))["body"]["version"] if path.exists() else 0
@@ -284,6 +286,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--revoke", metavar="TOKEN_ID")
     p = stateful("audit", cmd_audit, "measure leakage and sign the report (auditor)")
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--max-budget", type=float, default=DEFAULT_BUDGET)
     p = stateful("approve", cmd_approve, "sign the traffic policy (operator)")
     p.add_argument("--profile", choices=PROFILES, default=DEFAULT_PROFILE)
     p.add_argument("--budget", type=float, default=DEFAULT_BUDGET)

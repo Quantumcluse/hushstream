@@ -25,7 +25,10 @@ PROFILES = REAL_PROFILES | {"hush": FAST}
 
 
 def documents_for(state, profile):
-    audit = {"profiles": [{"fingerprint": profile.fingerprint, "leakage_upper": 0.0}]}
+    audit = {
+        "max_budget": 0.1,
+        "profiles": [{"fingerprint": profile.fingerprint, "leakage_upper": 0.0}],
+    }
     body = policy.make_policy(profile, audit, version=1, budget=0.05)
     return {
         "policy": policy.sign("policy", body, pki.signing_key(state, "operator")),

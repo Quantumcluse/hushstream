@@ -35,7 +35,12 @@ def mean(results: Sequence[dict], field: str) -> float:
     return float(np.mean([r[field] for r in results]))
 
 
-def audit_body(results: Sequence[dict], answers: Sequence[Answer], detectors: Path) -> dict:
+def audit_body(
+    results: Sequence[dict],
+    answers: Sequence[Answer],
+    detectors: Path,
+    max_budget: float = DEFAULT_BUDGET,
+) -> dict:
     """The strongest attacker counts, with the upper end of its confidence interval."""
     by_profile: dict[str, list[dict]] = defaultdict(list)
     for item in results:
@@ -63,6 +68,7 @@ def audit_body(results: Sequence[dict], answers: Sequence[Answer], detectors: Pa
         "corpus_sha256": results[0]["corpus_sha256"],
         "answers": len(answers),
         "attackers": list(MAIN_ATTACKERS),
+        "max_budget": max_budget,  # the operator alone cannot accept a larger leak
         "metric": "(balanced accuracy - chance) / (1 - chance), upper 95 % bootstrap limit",
         "profiles": rows,
         "detectors": {p.stem: _sha256(p) for p in sorted(detectors.glob("*.safetensors"))},

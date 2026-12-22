@@ -18,7 +18,7 @@
 | **Passive observer** (Wi-Fi owner, provider, state) | Read the size, time and direction of every TLS record; knows this code, the policy and the training data; trains models on defended traffic | Traffic shaping, padded requests |
 | **Active attacker on the path** | Also change, drop, delay or inject packets | TLS 1.3 with certificate and host name checks; end-of-stream marker reveals truncation |
 | **Unauthorised user** | Reach the port, guess or replay tokens | 256-bit tokens, expiry, revocation, roles, rate limit |
-| **Careless or malicious operator** | Edit the policy, disable shaping, restore an old policy | Two signatures, leakage budget, version check, client-side conformance check |
+| **Careless or malicious operator** | Edit the policy, disable shaping, restore an old policy | Two signatures, leakage budget capped by the auditor, version check, client-side conformance check |
 | **File tamperer** | Replace the model or detector files | SHA-256 checks; detectors are plain tensors, not pickles |
 
 ## Security objectives

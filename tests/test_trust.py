@@ -17,10 +17,11 @@ NOW = 1_800_000_000
 def signed():
     operator, auditor = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
     audit = {
+        "max_budget": 0.1,
         "profiles": [
             {"name": n, "fingerprint": PROFILES[n].fingerprint, "leakage_upper": leak}
             for n, leak in (("hush", 0.02), ("bucket", 0.40))
-        ]
+        ],
     }
 
     def build(name="hush", signer=operator, audit_signer=auditor, audit=audit, **changes):
@@ -46,6 +47,13 @@ def test_over_budget_profile_is_refused(signed):
     build, check = signed
     with pytest.raises(PolicyError, match="above the budget"):
         check(build("bucket"))
+
+
+def test_operator_cannot_raise_the_budget_alone(signed):
+    build, check = signed
+    for budget in (0.11, 1.0, -1.0):
+        with pytest.raises(PolicyError, match="auditor's limit"):
+            check(build(budget=budget))
 
 
 def test_unaudited_parameters_are_refused(signed):
@@ -85,9 +93,10 @@ def test_expiry_rollback_and_nan(signed):
     with pytest.raises(PolicyError, match="rollback"):
         check(build(version=2), seen_version=3)
     nan = {
+        "max_budget": 0.1,
         "profiles": [
             {"name": "hush", "fingerprint": PROFILES["hush"].fingerprint, "leakage_upper": "nan"}
-        ]
+        ],
     }
     with pytest.raises(PolicyError, match="above the budget"):
         check(build(audit=nan))
@@ -97,9 +106,10 @@ def test_policy_must_name_its_audit(signed):
     build, check = signed
     policy_doc, _ = build()
     other = {
+        "max_budget": 0.1,
         "profiles": [
             {"name": "hush", "fingerprint": PROFILES["hush"].fingerprint, "leakage_upper": 0.0}
-        ]
+        ],
     }
     with pytest.raises(PolicyError, match="different audit"):
         check((policy_doc, build(audit=other)[1]))
