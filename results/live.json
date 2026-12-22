@@ -1,0 +1,34 @@
+{
+  "open": {
+    "answers": 228,
+    "identical_sizes": 1.0,
+    "identical_count": 1.0,
+    "mean_time_error_ms": 36.65980496225093,
+    "live": {
+      "accuracy": 0.3971,
+      "accuracy_low": 0.3457,
+      "accuracy_high": 0.454
+    },
+    "simulated": {
+      "accuracy": 0.4573,
+      "accuracy_low": 0.3999,
+      "accuracy_high": 0.519
+    }
+  },
+  "hush": {
+    "answers": 228,
+    "identical_sizes": 0.9517543859649122,
+    "identical_count": 0.9517543859649122,
+    "mean_time_error_ms": 123.3805091925885,
+    "live": {
+      "accuracy": 0.1615,
+      "accuracy_low": 0.1315,
+      "accuracy_high": 0.1913
+    },
+    "simulated": {
+      "accuracy": 0.1796,
+      "accuracy_low": 0.1536,
+      "accuracy_high": 0.2054
+    }
+  }
+}

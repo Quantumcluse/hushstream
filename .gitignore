@@ -9,7 +9,8 @@ PRIVATE_REPORT_HANDOFF.md
 models/
 tools/
 data/raw/
-runs/
+runs/*
+!runs/cells/
 # python
 .venv/
 __pycache__/
