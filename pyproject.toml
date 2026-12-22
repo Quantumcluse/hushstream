@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hushstream"
+version = "0.1.0"
+description = "Audits and closes the traffic-shape side channel of encrypted, streaming LLM chat."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Syed M. Hadi Hassan" }, { name = "Maryum Zahra" }]
+dependencies = [
+    "cryptography>=43",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "numpy>=1.26",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+audit = ["lightgbm>=4.5", "matplotlib>=3.9", "pandas>=2.2", "pyarrow>=17", "safetensors>=0.4", "scikit-learn>=1.5", "torch>=2.4"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+hushstream = "hushstream.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hushstream = ["web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S311"]
