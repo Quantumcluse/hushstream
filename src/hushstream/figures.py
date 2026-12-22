@@ -155,7 +155,7 @@ def confusion_chart(runs: Sequence[dict], path: Path) -> None:
     _save(figure, path)
 
 
-def tables(main, naive, control, features, steps, answers, folder: Path) -> dict:
+def tables(main, naive, control, features, steps, fresh, answers, folder: Path) -> dict:
     """Write results.json and the main CSV; return the summary."""
     fields = (
         "accuracy", "accuracy_low", "accuracy_high", "advantage", "advantage_upper",
@@ -183,6 +183,7 @@ def tables(main, naive, control, features, steps, answers, folder: Path) -> dict
         "control": collect(control),
         "features": collect(features),
         "length_step": collect(steps),
+        "fresh": collect(fresh),
         "length_step_cost": step_costs,
         "cost": {
             n: {k: round(v, 3) for k, v in cost(answers, p).items()} for n, p in PROFILES.items()
@@ -195,7 +196,9 @@ def tables(main, naive, control, features, steps, answers, folder: Path) -> dict
         "sensitive_topics": list(SENSITIVE),
         "strongest": {n: strongest(main, n)[0] for n in PROFILES},
     }
-    (folder / "results.json").write_text(json.dumps(summary, indent=2) + "\n", "utf-8")
+    (folder / "results.json").write_text(
+        json.dumps(summary, indent=2) + "\n", "utf-8", newline="\n"
+    )
     with (folder / "main.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["profile", "attacker", *fields, "accuracy_sd", "runs"])
@@ -219,6 +222,7 @@ def build(results: dict[str, list[dict]], answers: Sequence[Answer], folder: Pat
         group(results["control"], "attacker"),
         group(results["features"], "profile", "keep", "attacker"),
         group(results["length_step"], "profile", "attacker"),
+        group(results["fresh"], "profile", "attacker"),
         answers,
         folder,
     )
